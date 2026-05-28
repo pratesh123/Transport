@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Route Optimiser</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  font-family:Poppins,sans-serif;
+  background:radial-gradient(circle at top,#1a1a1a,#000 70%);
+  color:white;
+  min-height:100vh;
+  padding:25px;
+}
+
+.wrapper{max-width:1350px;margin:auto}
+
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:25px;
+}
+
+h1{
+  font-size:2rem;
+  background:linear-gradient(90deg,#06b6d4,#D4A017);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+.sub{color:rgba(255,255,255,.65);margin-top:5px}
+
+.back{
+  text-decoration:none;
+  color:#D4A017;
+  border:1px solid rgba(212,160,23,.5);
+  padding:11px 16px;
+  border-radius:14px;
+  background:rgba(255,255,255,.06);
+}
+
+.layout{
+  display:grid;
+  grid-template-columns:380px 1fr;
+  gap:22px;
+}
+
+.panel{
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:24px;
+  padding:22px;
+  backdrop-filter:blur(14px);
+}
+
+label{
+  display:block;
+  color:#D4A017;
+  margin-top:12px;
+  margin-bottom:6px;
+  font-weight:600;
+  font-size:.9rem;
+}
+
+input,textarea,select{
+  width:100%;
+  padding:13px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.12);
+  background:rgba(0,0,0,.4);
+  color:white;
+  outline:none;
+  font-size:1rem;
+}
+
+textarea{
+  min-height:150px;
+  resize:vertical;
+}
+
+button{
+  width:100%;
+  margin-top:12px;
+  padding:13px;
+  border:0;
+  border-radius:14px;
+  cursor:pointer;
+  font-weight:800;
+  background:linear-gradient(90deg,#06b6d4,#D4A017);
+  color:#050505;
+}
+
+button.secondary{
+  background:rgba(255,255,255,.08);
+  color:white;
+  border:1px solid rgba(255,255,255,.15);
+}
+
+#map{
+  height:760px;
+  width:100%;
+  border-radius:24px;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.15);
+}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin-top:18px;
+}
+
+.stat{
+  background:rgba(255,255,255,.06);
+  padding:14px;
+  border-radius:16px;
+  border:1px solid rgba(255,255,255,.1);
+}
+
+.stat span{
+  display:block;
+  color:rgba(255,255,255,.65);
+  font-size:.78rem;
+}
+
+.stat b{
+  color:#D4A017;
+  font-size:1.2rem;
+}
+
+.stop{
+  padding:12px;
+  margin-top:10px;
+  border-radius:14px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);
+  font-size:.88rem;
+  line-height:1.5;
+}
+
+.stop strong{color:#D4A017}
+
+.driver-title{
+  margin-top:18px;
+  padding:12px;
+  border-radius:14px;
+  font-weight:800;
+}
+
+.driver1{background:rgba(6,182,212,.16);border:1px solid rgba(6,182,212,.35)}
+.driver2{background:rgba(212,160,23,.16);border:1px solid rgba(212,160,23,.35)}
+
+.note{
+  color:rgba(255,255,255,.55);
+  font-size:.78rem;
+  margin-top:10px;
+  line-height:1.5;
+}
+
+.loading{
+  color:#D4A017;
+  font-weight:700;
+}
+
+@media(max-width:950px){
+  .layout{grid-template-columns:1fr}
+  #map{height:520px}
+  .header{flex-direction:column;align-items:flex-start;gap:14px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+  <div class="header">
+    <div>
+      <h1>Route Optimiser</h1>
+      <div class="sub">Postcode route planning with best order and 2-driver split</div>
+    </div>
+    <a href="index.html" class="back">← Back to Dashboard</a>
+  </div>
+
+  <div class="layout">
+
+    <div class="panel">
+
+      <h2>Route Details</h2>
+
+      <label>Warehouse Postcode</label>
+      <input id="warehousePostcode" value="M1 1AA">
+
+      <label>Delivery Postcodes</label>
+      <textarea id="stopsInput">HA1 1AS
+BL1 1AA
+LS1 4AP
+B1 1AA
+M20 2LT
+OL1 1AA
+WA1 1AA
+SK1 1AA
+PR1 1AA</textarea>
+
+      <label>Driver Rule</label>
+      <select id="driverRule">
+        <option value="auto">Auto split if needed</option>
+        <option value="one">One driver only</option>
+        <option value="two">Force two drivers</option>
+      </select>
+
+      <div class="note">
+        Put one postcode per line.<br>
+        This uses free OpenStreetMap postcode lookup.<br><br>
+        Best route is estimated using nearest-stop logic.
+      </div>
+
+      <button onclick="buildRoute()">Optimise Route</button>
+      <button class="secondary" onclick="clearRoute()">Clear Route</button>
+
+      <div class="stats">
+        <div class="stat">
+          <span>Stops</span>
+          <b id="stopCount">0</b>
+        </div>
+
+        <div class="stat">
+          <span>Total Miles</span>
+          <b id="distanceOut">0 mi</b>
+        </div>
+
+        <div class="stat">
+          <span>ETA</span>
+          <b id="etaOut">0h</b>
+        </div>
+      </div>
+
+      <div id="routeList"></div>
+
+    </div>
+
+    <div class="panel">
+      <div id="map"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+let map;
+let markers = [];
+let routeLines = [];
+
+function initMap(){
+  map = L.map('map').setView([53.4808,-2.2426],8);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© OpenStreetMap'
+  }).addTo(map);
+}
+
+async function geocodePostcode(postcode){
+  const query = postcode + ', UK';
+
+  const url =
+    `https://nominatim.openstreetmap.org/search?format=json&countrycodes=gb&limit=1&q=${encodeURIComponent(query)}`;
+
+  const response = await fetch(url);
+  const data = await response.json();
+
+  if(!data || data.length === 0){
+    return null;
+  }
+
+  return {
+    lat:parseFloat(data[0].lat),
+    lng:parseFloat(data[0].lon),
+    postcode:postcode
+  };
+}
+
+function milesBetween(lat1, lon1, lat2, lon2){
+  const R = 3958.8;
+
+  const dLat = (lat2-lat1) * Math.PI / 180;
+  const dLon = (lon2-lon1) * Math.PI / 180;
+
+  const a =
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1*Math.PI/180) *
+    Math.cos(lat2*Math.PI/180) *
+    Math.sin(dLon/2) *
+    Math.sin(dLon/2);
+
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+  return R * c;
+}
+
+function optimiseNearest(start, stops){
+  let route = [];
+  let current = start;
+  let remaining = [...stops];
+
+  while(remaining.length > 0){
+    let bestIndex = 0;
+    let bestDistance = Infinity;
+
+    remaining.forEach((stop,index) => {
+      const distance = milesBetween(
+        current.lat,
+        current.lng,
+        stop.lat,
+        stop.lng
+      );
+
+      if(distance < bestDistance){
+        bestDistance = distance;
+        bestIndex = index;
+      }
+    });
+
+    const next = remaining.splice(bestIndex,1)[0];
+    route.push(next);
+    current = next;
+  }
+
+  return route;
+}
+
+function routeDistance(start, stops){
+  if(stops.length === 0) return 0;
+
+  let total = 0;
+  let current = start;
+
+  stops.forEach(stop => {
+    total += milesBetween(
+      current.lat,
+      current.lng,
+      stop.lat,
+      stop.lng
+    );
+
+    current = stop;
+  });
+
+  return total;
+}
+
+function splitTwoDrivers(start, optimisedStops){
+  const driver1 = [];
+  const driver2 = [];
+
+  optimisedStops.forEach((stop,index) => {
+    const d1Distance = routeDistance(start, driver1);
+    const d2Distance = routeDistance(start, driver2);
+
+    if(d1Distance <= d2Distance){
+      driver1.push(stop);
+    }else{
+      driver2.push(stop);
+    }
+  });
+
+  return {
+    driver1: optimiseNearest(start, driver1),
+    driver2: optimiseNearest(start, driver2)
+  };
+}
+
+function clearRoute(){
+  markers.forEach(marker => map.removeLayer(marker));
+  markers = [];
+
+  routeLines.forEach(line => map.removeLayer(line));
+  routeLines = [];
+
+  document.getElementById("stopCount").textContent = "0";
+  document.getElementById("distanceOut").textContent = "0 mi";
+  document.getElementById("etaOut").textContent = "0h";
+  document.getElementById("routeList").innerHTML = "";
+}
+
+function addMarker(point,label){
+  const marker = L.marker([point.lat,point.lng])
+    .addTo(map)
+    .bindPopup(label);
+
+  markers.push(marker);
+}
+
+function drawRoute(start, stops, colour){
+  const latlngs = [
+    [start.lat,start.lng],
+    ...stops.map(s => [s.lat,s.lng])
+  ];
+
+  const line = L.polyline(latlngs,{
+    weight:5,
+    opacity:.9,
+    color:colour
+  }).addTo(map);
+
+  routeLines.push(line);
+
+  return line;
+}
+
+function formatETA(miles){
+  const hoursDecimal = miles / 35;
+  const hours = Math.floor(hoursDecimal);
+  const minutes = Math.round((hoursDecimal - hours) * 60);
+
+  return `${hours}h ${minutes}m`;
+}
+
+function buildDriverHTML(title, className, start, stops){
+  let html = `<div class="driver-title ${className}">${title}</div>`;
+
+  let current = start;
+  let total = 0;
+
+  stops.forEach((stop,index) => {
+    const miles = milesBetween(
+      current.lat,
+      current.lng,
+      stop.lat,
+      stop.lng
+    );
+
+    total += miles;
+
+    html += `
+      <div class="stop">
+        <strong>Stop ${index + 1}</strong><br>
+        ${stop.postcode}<br>
+        ${miles.toFixed(1)} miles from previous stop
+      </div>
+    `;
+
+    current = stop;
+  });
+
+  html += `
+    <div class="stop">
+      <strong>${title} Summary</strong><br>
+      Stops: ${stops.length}<br>
+      Miles: ${total.toFixed(1)} mi<br>
+      ETA: ${formatETA(total)}
+    </div>
+  `;
+
+  return {
+    html,
+    miles:total
+  };
+}
+
+async function buildRoute(){
+  clearRoute();
+
+  const warehousePostcode =
+    document.getElementById("warehousePostcode").value.trim();
+
+  const stopsText =
+    document.getElementById("stopsInput").value.trim();
+
+  const driverRule =
+    document.getElementById("driverRule").value;
+
+  if(!warehousePostcode){
+    alert("Enter warehouse postcode.");
+    return;
+  }
+
+  if(!stopsText){
+    alert("Enter at least one delivery postcode.");
+    return;
+  }
+
+  document.getElementById("routeList").innerHTML =
+    `<div class="stop loading">Loading and optimising route...</div>`;
+
+  const warehouse =
+    await geocodePostcode(warehousePostcode);
+
+  if(!warehouse){
+    alert("Warehouse postcode not found.");
+    clearRoute();
+    return;
+  }
+
+  const start = {
+    name:"Warehouse",
+    postcode:warehousePostcode,
+    lat:warehouse.lat,
+    lng:warehouse.lng
+  };
+
+  const postcodes =
+    stopsText
+      .split("\n")
+      .map(p => p.trim())
+      .filter(p => p.length > 0);
+
+  let stops = [];
+  let failed = [];
+
+  for(const postcode of postcodes){
+    const coords = await geocodePostcode(postcode);
+
+    if(coords){
+      stops.push({
+        postcode:postcode,
+        lat:coords.lat,
+        lng:coords.lng
+      });
+    }else{
+      failed.push(postcode);
+    }
+  }
+
+  if(stops.length === 0){
+    alert("No valid delivery postcodes found.");
+    clearRoute();
+    return;
+  }
+
+  const optimisedStops = optimiseNearest(start, stops);
+  const oneDriverMiles = routeDistance(start, optimisedStops);
+
+  let useTwoDrivers = false;
+
+  if(driverRule === "two"){
+    useTwoDrivers = true;
+  }else if(driverRule === "auto"){
+    if(optimisedStops.length > 8 || oneDriverMiles > 120){
+      useTwoDrivers = true;
+    }
+  }
+
+  addMarker(start, `<b>🏢 Warehouse</b><br>${start.postcode}`);
+
+  let totalMiles = 0;
+  let routeHTML = "";
+
+  if(useTwoDrivers){
+    const split = splitTwoDrivers(start, optimisedStops);
+
+    split.driver1.forEach((stop,index) => {
+      addMarker(stop, `<b>Driver 1 - Stop ${index + 1}</b><br>${stop.postcode}`);
+    });
+
+    split.driver2.forEach((stop,index) => {
+      addMarker(stop, `<b>Driver 2 - Stop ${index + 1}</b><br>${stop.postcode}`);
+    });
+
+    const line1 = drawRoute(start, split.driver1, "#06b6d4");
+    const line2 = drawRoute(start, split.driver2, "#D4A017");
+
+    const d1 = buildDriverHTML("Driver 1 Route", "driver1", start, split.driver1);
+    const d2 = buildDriverHTML("Driver 2 Route", "driver2", start, split.driver2);
+
+    totalMiles = d1.miles + d2.miles;
+
+    routeHTML = `
+      <div class="stop">
+        <strong>Recommendation</strong><br>
+        Use 2 drivers to save time and balance workload.
+      </div>
+      ${d1.html}
+      ${d2.html}
+    `;
+
+    const group = L.featureGroup([line1,line2,...markers]);
+    map.fitBounds(group.getBounds(),{padding:[40,40]});
+
+  }else{
+    optimisedStops.forEach((stop,index) => {
+      addMarker(stop, `<b>Stop ${index + 1}</b><br>${stop.postcode}`);
+    });
+
+    const line = drawRoute(start, optimisedStops, "#06b6d4");
+
+    const d1 = buildDriverHTML("Best One Driver Route", "driver1", start, optimisedStops);
+
+    totalMiles = d1.miles;
+
+    routeHTML = `
+      <div class="stop">
+        <strong>Recommendation</strong><br>
+        One driver is enough for this route.
+      </div>
+      ${d1.html}
+    `;
+
+    const group = L.featureGroup([line,...markers]);
+    map.fitBounds(group.getBounds(),{padding:[40,40]});
+  }
+
+  if(failed.length > 0){
+    routeHTML += `
+      <div class="stop">
+        <strong>Postcodes Not Found</strong><br>
+        ${failed.join("<br>")}
+      </div>
+    `;
+  }
+
+  document.getElementById("stopCount").textContent = stops.length;
+  document.getElementById("distanceOut").textContent = totalMiles.toFixed(1) + " mi";
+  document.getElementById("etaOut").textContent = formatETA(totalMiles);
+  document.getElementById("routeList").innerHTML = routeHTML;
+}
+
+initMap();
+</script>
+
+</body>
+</html>

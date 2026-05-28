@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shipping Cost Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Poppins',sans-serif;
+  min-height:100vh;
+  background:radial-gradient(circle at top left,#2a2206,#000 45%),radial-gradient(circle at bottom right,#062b35,#000 45%);
+  color:#fff;
+  padding:24px;
+}
+.bg-glow{
+  position:fixed;inset:auto auto 12% 10%;width:360px;height:360px;
+  background:radial-gradient(circle,#D4A017,transparent 65%);
+  filter:blur(85px);opacity:.45;pointer-events:none;
+}
+.wrapper{max-width:1100px;margin:0 auto;position:relative;z-index:1}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;gap:16px}
+.logo-box{display:flex;align-items:center;gap:14px}
+.logo{width:70px;height:70px;object-fit:contain;border-radius:18px;background:rgba(255,255,255,.08);padding:8px}
+.badge{font-size:.8rem;color:#D4A017;border:1px solid rgba(212,160,23,.35);padding:8px 12px;border-radius:999px;background:rgba(212,160,23,.08)}
+a.back{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.15);padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.06)}
+.hero{margin:25px 0;text-align:center}
+h1{font-size:clamp(2rem,5vw,4rem);line-height:1.05;background:linear-gradient(90deg,#06b6d4,#D4A017,#facc15);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:12px}
+.subtitle{color:rgba(255,255,255,.72);max-width:720px;margin:0 auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:28px}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:24px;backdrop-filter:blur(14px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.card h2{font-size:1.3rem;margin-bottom:18px;color:#D4A017}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{margin-bottom:16px;text-align:left}
+label{display:block;font-size:.85rem;color:rgba(255,255,255,.72);margin-bottom:7px}
+input,select{width:100%;padding:13px 14px;border:none;border-radius:14px;background:rgba(0,0,0,.45);color:#fff;outline:1px solid rgba(255,255,255,.12);font-family:inherit;font-size:1rem}
+input:focus,select:focus{outline:2px solid rgba(212,160,23,.65)}
+button{width:100%;padding:15px;border:none;border-radius:16px;font-weight:800;font-size:1rem;font-family:inherit;cursor:pointer;background:linear-gradient(90deg,#06b6d4,#D4A017);color:#000;margin-top:8px;transition:.25s}
+button:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(212,160,23,.25)}
+.result-main{text-align:center;padding:22px;border-radius:22px;background:rgba(0,0,0,.32);border:1px solid rgba(212,160,23,.25);margin-bottom:18px}
+.price{font-size:3.2rem;font-weight:800;color:#D4A017;margin:8px 0}
+.vehicle{font-size:1.1rem;color:#06b6d4;font-weight:700}
+.breakdown{display:grid;gap:10px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.055);color:rgba(255,255,255,.82)}
+.row strong{color:#fff}
+.warning{margin-top:16px;padding:13px;border-radius:14px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.28);color:#fecaca;display:none}
+.success{margin-top:16px;padding:13px;border-radius:14px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.28);color:#bbf7d0}
+.table{margin-top:22px;overflow:hidden;border-radius:20px;border:1px solid rgba(255,255,255,.1)}
+table{width:100%;border-collapse:collapse;background:rgba(255,255,255,.04)}
+th,td{padding:13px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);font-size:.9rem}
+th{color:#D4A017;background:rgba(0,0,0,.25)}
+.note{font-size:.82rem;color:rgba(255,255,255,.58);margin-top:14px;line-height:1.6}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.topbar{align-items:flex-start;flex-direction:column}.price{font-size:2.4rem}}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="wrapper">
+  <div class="topbar">
+    <div class="logo-box">
+      <img src="logo.png" class="logo" alt="Logo" onerror="this.style.display='none'">
+      <div>
+        <div class="badge">Warehouse Tool</div>
+        <h3>Shipping Cost Calculator</h3>
+      </div>
+    </div>
+    <a href="index.html" class="back">← Back to Dashboard</a>
+  </div>
+
+  <section class="hero">
+    <h1>Shipping Cost Calculator</h1>
+    <p class="subtitle">Enter shipment details and calculate an estimated transport cost with vehicle rate, distance charge, pallet handling, weight surcharge, fuel surcharge and delivery service level.</p>
+  </section>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Shipment Details</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>Vehicle Type</label>
+          <select id="vehicle">
+            <option value="auto">Auto select by pallets/weight</option>
+            <option value="Small Van">Small Van</option>
+            <option value="LWB">LWB</option>
+            <option value="Luton">Luton</option>
+            <option value="7.5T">7.5T</option>
+            <option value="Artic">Artic</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Delivery Service</label>
+          <select id="service">
+            <option value="1">Economy</option>
+            <option value="1.15">Next Day</option>
+            <option value="1.3">Timed Delivery</option>
+            <option value="1.5">Same Day / Urgent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Distance / Miles</label>
+          <input type="number" id="miles" value="80" min="0">
+        </div>
+        <div class="field">
+          <label>Pallets</label>
+          <input type="number" id="pallets" value="4" min="0">
+        </div>
+        <div class="field">
+          <label>Total Weight / kg</label>
+          <input type="number" id="weight" value="800" min="0">
+        </div>
+        <div class="field">
+          <label>Fuel Surcharge %</label>
+          <input type="number" id="fuel" value="12" min="0">
+        </div>
+        <div class="field">
+          <label>Extra Waiting Time / Hours</label>
+          <input type="number" id="waiting" value="0" min="0" step="0.5">
+        </div>
+        <div class="field">
+          <label>Profit Margin %</label>
+          <input type="number" id="margin" value="18" min="0">
+        </div>
+      </div>
+      <button onclick="calculateCost()">Calculate Cost</button>
+      <p class="note">You can change the rates inside the JavaScript section to match your company’s real transport pricing.</p>
+    </div>
+
+    <div class="card">
+      <h2>Estimated Price</h2>
+      <div class="result-main">
+        <div class="vehicle" id="selectedVehicle">Recommended: LWB</div>
+        <div class="price" id="totalPrice">£0.00</div>
+        <div id="serviceText">Economy Service</div>
+      </div>
+      <div class="breakdown">
+        <div class="row"><span>Base Fee</span><strong id="baseFee">£0.00</strong></div>
+        <div class="row"><span>Mileage Cost</span><strong id="mileageCost">£0.00</strong></div>
+        <div class="row"><span>Pallet Handling</span><strong id="palletCost">£0.00</strong></div>
+        <div class="row"><span>Weight Surcharge</span><strong id="weightCost">£0.00</strong></div>
+        <div class="row"><span>Waiting Time</span><strong id="waitingCost">£0.00</strong></div>
+        <div class="row"><span>Fuel Surcharge</span><strong id="fuelCost">£0.00</strong></div>
+        <div class="row"><span>Profit Margin</span><strong id="marginCost">£0.00</strong></div>
+      </div>
+      <div class="warning" id="warningBox"></div>
+      <div class="success" id="successBox">Ready to calculate.</div>
+    </div>
+  </div>
+
+  <div class="card table">
+    <h2>Vehicle Rate Table</h2>
+    <table>
+      <thead><tr><th>Vehicle</th><th>Max Pallets</th><th>Max Weight</th><th>Base Fee</th><th>Rate / Mile</th></tr></thead>
+      <tbody>
+        <tr><td>Small Van</td><td>1</td><td>250 kg</td><td>£45</td><td>£1.10</td></tr>
+        <tr><td>LWB</td><td>4</td><td>1250 kg</td><td>£65</td><td>£1.35</td></tr>
+        <tr><td>Luton</td><td>8</td><td>1100 kg</td><td>£85</td><td>£1.55</td></tr>
+        <tr><td>7.5T</td><td>10</td><td>2400 kg</td><td>£120</td><td>£2.10</td></tr>
+        <tr><td>Artic</td><td>26</td><td>26000 kg</td><td>£220</td><td>£2.80</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const vehicles = {
+  "Small Van": { pallets: 1, weight: 250, base: 45, mile: 1.10 },
+  "LWB": { pallets: 4, weight: 1250, base: 65, mile: 1.35 },
+  "Luton": { pallets: 8, weight: 1100, base: 85, mile: 1.55 },
+  "7.5T": { pallets: 10, weight: 2400, base: 120, mile: 2.10 },
+  "Artic": { pallets: 26, weight: 26000, base: 220, mile: 2.80 }
+};
+
+function money(value){ return "£" + value.toFixed(2); }
+
+function autoSelectVehicle(pallets, weight){
+  for(const [name, v] of Object.entries(vehicles)){
+    if(pallets <= v.pallets && weight <= v.weight) return name;
+  }
+  return "Artic";
+}
+
+function serviceName(multiplier){
+  if(multiplier == 1) return "Economy Service";
+  if(multiplier == 1.15) return "Next Day Service";
+  if(multiplier == 1.3) return "Timed Delivery";
+  return "Same Day / Urgent";
+}
+
+function calculateCost(){
+  const selected = document.getElementById("vehicle").value;
+  const miles = Number(document.getElementById("miles").value) || 0;
+  const pallets = Number(document.getElementById("pallets").value) || 0;
+  const weight = Number(document.getElementById("weight").value) || 0;
+  const fuelPercent = Number(document.getElementById("fuel").value) || 0;
+  const waiting = Number(document.getElementById("waiting").value) || 0;
+  const marginPercent = Number(document.getElementById("margin").value) || 0;
+  const serviceMultiplier = Number(document.getElementById("service").value);
+
+  const vehicleName = selected === "auto" ? autoSelectVehicle(pallets, weight) : selected;
+  const v = vehicles[vehicleName];
+
+  const baseFee = v.base;
+  const mileageCost = miles * v.mile;
+  const palletCost = pallets * 7.5;
+  const overweight = Math.max(0, weight - v.weight);
+  const weightCost = overweight * 0.08;
+  const waitingCost = waiting * 28;
+
+  const subtotal = (baseFee + mileageCost + palletCost + weightCost + waitingCost) * serviceMultiplier;
+  const fuelCost = subtotal * (fuelPercent / 100);
+  const marginCost = (subtotal + fuelCost) * (marginPercent / 100);
+  const total = subtotal + fuelCost + marginCost;
+
+  document.getElementById("selectedVehicle").innerText = "Recommended: " + vehicleName;
+  document.getElementById("totalPrice").innerText = money(total);
+  document.getElementById("serviceText").innerText = serviceName(serviceMultiplier);
+  document.getElementById("baseFee").innerText = money(baseFee);
+  document.getElementById("mileageCost").innerText = money(mileageCost);
+  document.getElementById("palletCost").innerText = money(palletCost);
+  document.getElementById("weightCost").innerText = money(weightCost);
+  document.getElementById("waitingCost").innerText = money(waitingCost);
+  document.getElementById("fuelCost").innerText = money(fuelCost);
+  document.getElementById("marginCost").innerText = money(marginCost);
+
+  const warning = document.getElementById("warningBox");
+  const success = document.getElementById("successBox");
+  if(pallets > v.pallets || weight > v.weight){
+    warning.style.display = "block";
+    warning.innerText = "Warning: selected vehicle may be too small. Auto select or choose a bigger vehicle.";
+    success.style.display = "none";
+  }else{
+    warning.style.display = "none";
+    success.style.display = "block";
+    success.innerText = "This vehicle looks suitable for the shipment.";
+  }
+}
+
+calculateCost();
+document.querySelectorAll("input,select").forEach(el => el.addEventListener("input", calculateCost));
+</script>
+</body>
+</html>

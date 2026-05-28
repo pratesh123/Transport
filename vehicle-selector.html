@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vehicle Selector</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Poppins',sans-serif;
+  background:radial-gradient(circle at top left,#2b2105,#000 45%),#000;
+  color:#fff;
+  min-height:100vh;
+  padding:30px 15px;
+}
+.bg-glow{
+  position:fixed;width:420px;height:420px;border-radius:50%;
+  background:radial-gradient(circle,#D4A017,transparent 65%);
+  filter:blur(90px);top:5%;left:15%;opacity:.45;z-index:-1;
+}
+.container{max-width:1100px;margin:auto}
+.header{text-align:center;margin-bottom:28px}
+.logo{width:220px;max-width:80%;margin-bottom:10px}
+h1{
+  font-size:2.4rem;margin-bottom:8px;
+  background:linear-gradient(90deg,#06b6d4,#D4A017);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.subtitle{color:rgba(255,255,255,.68)}
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.card{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.11);
+  border-radius:24px;padding:26px;
+  backdrop-filter:blur(14px);
+  box-shadow:0 20px 70px rgba(0,0,0,.35);
+}
+.card h2{font-size:1.35rem;color:#D4A017;margin-bottom:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.field{margin-bottom:15px}
+label{display:block;font-size:.9rem;margin-bottom:7px;color:rgba(255,255,255,.78)}
+input,select{
+  width:100%;padding:13px 14px;border:none;outline:none;border-radius:14px;
+  background:rgba(255,255,255,.1);color:#fff;font-size:1rem;
+  border:1px solid rgba(255,255,255,.13);
+}
+select option{background:#111;color:#fff}
+button{
+  width:100%;padding:15px;border:none;border-radius:16px;cursor:pointer;
+  background:linear-gradient(90deg,#06b6d4,#D4A017);
+  color:#071014;font-size:1rem;font-weight:800;margin-top:8px;
+  transition:.25s;
+}
+button:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(212,160,23,.25)}
+.result-box{
+  margin-top:18px;padding:20px;border-radius:20px;
+  background:rgba(212,160,23,.12);
+  border:1px solid rgba(212,160,23,.32);
+}
+.result-title{font-size:1.6rem;font-weight:800;color:#D4A017;margin-bottom:6px}
+.result-text{color:rgba(255,255,255,.82);line-height:1.6}
+.vehicle-list{display:grid;gap:12px}
+.vehicle{
+  border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.05);
+  border-radius:17px;padding:16px;
+  display:flex;justify-content:space-between;gap:14px;align-items:center;
+}
+.vehicle strong{color:#fff}
+.vehicle small{color:rgba(255,255,255,.65)}
+.badge{padding:7px 11px;border-radius:999px;background:rgba(6,182,212,.14);color:#67e8f9;font-size:.8rem;font-weight:700;white-space:nowrap}
+.warning{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.32);color:#fecaca}
+.success{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.32)}
+.back{
+  display:inline-block;margin-bottom:18px;color:#D4A017;text-decoration:none;font-weight:700;
+}
+@media(max-width:850px){.main-grid,.form-grid{grid-template-columns:1fr}h1{font-size:2rem}.card{padding:20px}}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="container">
+  <a class="back" href="index.html">← Back to Dashboard</a>
+  <div class="header">
+    <img src="logo.png" class="logo" alt="Logo">
+    <h1>Vehicle Selector</h1>
+    <p class="subtitle">Enter the job details and get the best recommended vehicle automatically.</p>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <h2>Job Details</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>Pallet Type</label>
+          <select id="palletType">
+            <option value="standard">Standard 1000 x 1200</option>
+            <option value="euro">Euro 800 x 1200</option>
+            <option value="oversize">Oversize / Large Pallet</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Number of Pallets</label>
+          <input id="pallets" type="number" min="1" value="1">
+        </div>
+        <div class="field">
+          <label>Total Weight KG</label>
+          <input id="weight" type="number" min="1" value="250">
+        </div>
+        <div class="field">
+          <label>Max Pallet Height CM</label>
+          <input id="height" type="number" min="1" value="120">
+        </div>
+      </div>
+      <button onclick="selectVehicle()">Recommend Vehicle</button>
+      <div id="result" class="result-box" style="display:none"></div>
+    </div>
+
+    <div class="card">
+      <h2>Vehicle Capacity Guide</h2>
+      <div class="vehicle-list" id="vehicleList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const vehicles = [
+  { name:'Small Van', pallets:{standard:1,euro:1,oversize:0}, maxWeight:250, maxHeight:109, note:'Best for small urgent jobs' },
+  { name:'LWB Van', pallets:{standard:3,euro:4,oversize:1}, maxWeight:1250, maxHeight:172, note:'Good for light pallet deliveries' },
+  { name:'Luton', pallets:{standard:6,euro:8,oversize:2}, maxWeight:1100, maxHeight:220, note:'Tail lift option, good for mixed freight' },
+  { name:'7.5T', pallets:{standard:9,euro:10,oversize:4}, maxWeight:2400, maxHeight:230, note:'Good for heavier multi-pallet jobs' },
+  { name:'Artic', pallets:{standard:26,euro:33,oversize:12}, maxWeight:26000, maxHeight:260, note:'Best for full loads and large freight' }
+];
+
+function showVehicles(){
+  const box = document.getElementById('vehicleList');
+  box.innerHTML = vehicles.map(v => `
+    <div class="vehicle">
+      <div>
+        <strong>${v.name}</strong><br>
+        <small>Standard: ${v.pallets.standard} | Euro: ${v.pallets.euro} | Max weight: ${v.maxWeight}kg | Max height: ${v.maxHeight}cm</small><br>
+        <small>${v.note}</small>
+      </div>
+      <span class="badge">${v.name}</span>
+    </div>
+  `).join('');
+}
+
+function selectVehicle(){
+  const type = document.getElementById('palletType').value;
+  const pallets = Number(document.getElementById('pallets').value);
+  const weight = Number(document.getElementById('weight').value);
+  const height = Number(document.getElementById('height').value);
+  const result = document.getElementById('result');
+
+  if(!pallets || !weight || !height || pallets < 1 || weight < 1 || height < 1){
+    result.style.display = 'block';
+    result.className = 'result-box warning';
+    result.innerHTML = '<div class="result-title">Check your input</div><div class="result-text">Please enter valid pallet, weight and height details.</div>';
+    return;
+  }
+
+  const match = vehicles.find(v => pallets <= v.pallets[type] && weight <= v.maxWeight && height <= v.maxHeight);
+
+  result.style.display = 'block';
+  if(match){
+    result.className = 'result-box success';
+    result.innerHTML = `
+      <div class="result-title">Recommended: ${match.name}</div>
+      <div class="result-text">
+        This vehicle should fit <b>${pallets}</b> pallet(s), <b>${weight}kg</b> total weight and <b>${height}cm</b> height.<br>
+        <b>Reason:</b> Capacity available: ${match.pallets[type]} pallet(s), ${match.maxWeight}kg max weight, ${match.maxHeight}cm max height.
+      </div>`;
+  }else{
+    result.className = 'result-box warning';
+    result.innerHTML = `
+      <div class="result-title">Manual Check Needed</div>
+      <div class="result-text">
+        This job may be too large/heavy for the saved vehicle list. Check with transport manager or split the load.
+      </div>`;
+  }
+}
+
+showVehicles();
+selectVehicle();
+</script>
+</body>
+</html>

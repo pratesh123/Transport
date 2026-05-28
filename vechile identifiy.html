@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logistics Vehicle Optimiser</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+  margin:0;
+  font-family:Poppins,sans-serif;
+  background: radial-gradient(circle at top, #0f172a, #020617);
+  color:white;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.container{
+  width:95%;
+  max-width:850px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:26px;
+  padding:40px;
+  backdrop-filter:blur(18px);
+  box-shadow:0 20px 60px rgba(0,0,0,0.5);
+}
+
+h1{
+  text-align:center;
+  margin-bottom:8px;
+}
+
+label{
+  font-weight:600;
+  display:block;
+  margin-top:14px;
+}
+
+select,input{
+  width:100%;
+  padding:13px;
+  margin-top:6px;
+  border:none;
+  border-radius:12px;
+  background:#111827;
+  color:white;
+}
+
+button{
+  width:100%;
+  margin-top:20px;
+  padding:14px;
+  border:none;
+  border-radius:14px;
+  background:linear-gradient(90deg,#06b6d4,#0ea5e9);
+  color:white;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.result{
+  margin-top:28px;
+  padding:22px;
+  background:rgba(255,255,255,0.07);
+  border-radius:18px;
+  display:none;
+}
+
+.vehicle{
+  font-size:1.5rem;
+  font-weight:600;
+  margin-bottom:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🚚 Logistics Vehicle Optimiser</h1>
+
+<label>Mode</label>
+<select id="mode" onchange="toggleMode()">
+  <option value="pallet">Pallet Selector</option>
+  <option value="pack">Pack Selector</option>
+</select>
+
+<div id="palletBox">
+  <label>Pallet Type</label>
+  <select id="type">
+    <option value="60x40">60x40</option>
+    <option value="1000x1200">1000x1200</option>
+    <option value="EURO">EURO</option>
+    <option value="1250x1850">1250x1850</option>
+  </select>
+</div>
+
+<div id="packBox" style="display:none">
+
+  <label>Pack Length (mm)</label>
+  <input id="pl" type="number">
+
+  <label>Pack Width (mm)</label>
+  <input id="pw" type="number">
+
+  <label>Pack Height (mm)</label>
+  <input id="ph" type="number">
+
+</div>
+
+<label>Quantity</label>
+<input type="number" id="qty">
+
+<button onclick="calculate()">Find Best Vehicle</button>
+
+<div class="result" id="result">
+
+  <div class="vehicle" id="vehicle"></div>
+  <div id="details"></div>
+  <div id="warning"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const vehicles = [
+  { name:"Small Van", capacity:{ "60x40":0,"1000x1200":1,"EURO":1,"1250x1850":0 }, dims:{l:1600,w:1090,h:1200} },
+  { name:"Transit", capacity:{ "60x40":1,"1000x1200":2,"EURO":3,"1250x1850":1 }, dims:{l:2900,w:1200,h:1600} },
+  { name:"LWB", capacity:{ "60x40":2,"1000x1200":3,"EURO":4,"1250x1850":1 }, dims:{l:4200,w:1200,h:1650} },
+  { name:"Luton", capacity:{ "60x40":4,"1000x1200":6,"EURO":8,"1250x1850":2 }, dims:{l:4200,w:2000,h:2000} },
+  { name:"7.5T", capacity:{ "60x40":6,"1000x1200":9,"EURO":10,"1250x1850":4 }, dims:{l:6000,w:2400,h:2400} },
+  { name:"18T", capacity:{ "60x40":10,"1000x1200":14,"EURO":16,"1250x1850":5 }, dims:{l:9000,w:2400,h:2600} },
+  { name:"Artic", capacity:{ "60x40":16,"1000x1200":26,"EURO":33,"1250x1850":12 }, dims:{l:13600,w:2450,h:2700} }
+];
+
+function toggleMode(){
+  let mode = document.getElementById("mode").value;
+  document.getElementById("palletBox").style.display = mode==="pallet"?"block":"none";
+  document.getElementById("packBox").style.display = mode==="pack"?"block":"none";
+}
+
+// 🔥 STACKING ENGINE
+function calculateStackCapacity(vehicle, pack){
+
+  const v = vehicle.dims;
+
+  const orientations = [
+    [pack.l, pack.w, pack.h],
+    [pack.l, pack.h, pack.w],
+    [pack.w, pack.l, pack.h],
+    [pack.w, pack.h, pack.l],
+    [pack.h, pack.l, pack.w],
+    [pack.h, pack.w, pack.l]
+  ];
+
+  let best = 0;
+
+  for(let o of orientations){
+
+    let fitL = Math.floor(v.l / o[0]);
+    let fitW = Math.floor(v.w / o[1]);
+    let fitH = Math.floor(v.h / o[2]);
+
+    let total = fitL * fitW * fitH;
+
+    if(total > best) best = total;
+  }
+
+  return best;
+}
+
+function calculate(){
+
+  let mode = document.getElementById("mode").value;
+  let qty = parseInt(document.getElementById("qty").value);
+
+  if(!qty || qty <= 0){
+    alert("Enter valid quantity");
+    return;
+  }
+
+  document.getElementById("result").style.display = "block";
+
+  // ---------------- PALLET MODE ----------------
+  if(mode === "pallet"){
+
+    let type = document.getElementById("type").value;
+
+    let best=null, bestUtil=0;
+
+    for(let v of vehicles){
+
+      let cap = v.capacity[type];
+
+      if(cap >= qty){
+
+        let util = (qty / cap) * 100;
+
+        if(!best || util > bestUtil){
+          best = v;
+          bestUtil = util;
+        }
+      }
+    }
+
+    if(best){
+      document.getElementById("vehicle").innerHTML = "🚚 " + best.name;
+      document.getElementById("details").innerHTML =
+        `Pallet: ${type}<br>Qty: ${qty}<br>Utilisation: ${Math.round(bestUtil)}%`;
+      document.getElementById("warning").innerHTML = "";
+    } else {
+      document.getElementById("vehicle").innerHTML = "⚠ Split Load Required";
+      document.getElementById("details").innerHTML = "No single vehicle fits load.";
+      document.getElementById("warning").innerHTML = "Upgrade or split shipment.";
+    }
+
+    return;
+  }
+
+  // ---------------- PACK MODE ----------------
+
+  let pack = {
+    l: parseInt(document.getElementById("pl").value),
+    w: parseInt(document.getElementById("pw").value),
+    h: parseInt(document.getElementById("ph").value)
+  };
+
+  if(!pack.l || !pack.w || !pack.h){
+    alert("Enter valid dimensions");
+    return;
+  }
+
+let bestVehicle = null;
+let bestScore = -Infinity;
+let bestPerVehicle = 0;
+
+for(let v of vehicles){
+
+  let perVehicle = calculateStackCapacity(v, pack);
+
+  if(perVehicle === 0) continue;
+
+// efficiency score = how well it fits the load (not just biggest truck)
+  let vansNeeded = Math.ceil(qty / perVehicle);
+
+// penalise oversized trucks slightly
+  let sizePenalty = (v.dims.l * v.dims.w * v.dims.h) / 100000000;
+
+  let score = perVehicle / vansNeeded - sizePenalty;
+
+  if(score > bestScore){
+    bestScore = score;
+    bestVehicle = v;
+    bestPerVehicle = perVehicle;
+  }
+}
+  if(bestPerVehicle > 0){
+
+    let vansNeeded = Math.ceil(qty / bestPerVehicle);
+
+    document.getElementById("vehicle").innerHTML =
+      "🚚 Best Vehicle: " + bestVehicle.name;
+
+    document.getElementById("details").innerHTML =
+      `Per van: ${bestPerVehicle} boxes<br>
+       Total: ${qty}<br>
+       Vans needed: ${vansNeeded}`;
+
+    document.getElementById("warning").innerHTML = "";
+
+  } else {
+
+    document.getElementById("vehicle").innerHTML =
+      "⚠ No fit found";
+
+    document.getElementById("details").innerHTML =
+      "Try larger vehicle or reduce pack size.";
+
+    document.getElementById("warning").innerHTML =
+      "Pack too large for stacking.";
+  }
+}
+
+</script>
+
+</body>
+</html>

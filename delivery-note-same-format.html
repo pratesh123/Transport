@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Create Delivery Note</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#111;color:#fff;padding:20px}
+  .app{max-width:1200px;margin:auto;display:grid;grid-template-columns:360px 1fr;gap:25px}
+  .panel{background:#1d1d1d;border:1px solid #333;border-radius:16px;padding:20px}
+  h1{margin:0 0 15px;color:#d4a017;font-size:24px}
+  label{display:block;margin-top:10px;font-size:13px;color:#ccc}
+  input,textarea,select{width:100%;padding:10px;margin-top:5px;border-radius:8px;border:1px solid #444;background:#0b0b0b;color:white}
+  textarea{height:75px;resize:vertical}
+  button{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#d4a017;color:#000;font-weight:bold;cursor:pointer}
+  button.secondary{background:#333;color:#fff;border:1px solid #555}
+  button:hover{opacity:.9}
+  .preview-wrap{background:#eaeaea;padding:20px;overflow:auto}
+  .paper{width:794px;height:1123px;background:white;color:black;margin:auto;position:relative;border:2px solid #111;font-size:14px}
+  .address{position:absolute;left:210px;top:260px;color:blue;line-height:1.45;font-size:13px;white-space:pre-line}
+  .team{position:absolute;left:285px;top:355px;color:red;font-size:13px}
+  .right{position:absolute;left:560px;top:220px;font-size:14px;line-height:3}
+  .right b{font-weight:700}
+  .items{position:absolute;left:80px;top:460px;width:620px;border-collapse:collapse;font-size:11px;text-align:center}
+  .items th,.items td{border:1px solid #333;height:24px;padding:3px;color:black}
+  .items th{font-weight:700}
+  .warning{position:absolute;left:80px;top:585px;width:360px;background:#bfbfbf;text-align:center;font-weight:800;font-size:20px;line-height:1.4;padding:2px 8px}
+  .condition{position:absolute;left:165px;top:665px;color:red;font-size:11px}
+  .sign{position:absolute;left:80px;top:720px;width:620px;display:grid;grid-template-columns:1fr 1fr;gap:30px;font-size:12px}
+  .line{border-bottom:1px solid #000;height:45px;margin-bottom:6px}
+  @media print{
+    body{background:white;padding:0}.panel{display:none}.app{display:block}.preview-wrap{padding:0;background:white}.paper{border:2px solid #111;margin:0;box-shadow:none}
+    @page{size:A4;margin:0}
+  }
+  @media(max-width:950px){.app{grid-template-columns:1fr}.paper{transform:scale(.72);transform-origin:top left}.preview-wrap{height:850px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="panel">
+    <h1>Create Delivery Note</h1>
+
+    <label>Delivery Date</label>
+    <input id="date" type="date">
+
+    <label>Customer / Store Name</label>
+    <input id="customer" value="LIDL LON-Harrow">
+
+    <label>Address</label>
+    <textarea id="address">Anns Road
+HARROW
+HA1 1AS</textarea>
+
+    <label>Team / Department</label>
+    <input id="team" value="FAO Store Team">
+
+    <label>Depot / Company</label>
+    <input id="depot" value="EPARRY">
+
+    <label>Delivery Type</label>
+    <input id="type" value="POS">
+
+    <label>Item Description</label>
+    <input id="item" value="LIBRARY POS">
+
+    <label>Quantity</label>
+    <input id="qty" type="number" value="1">
+
+    <label>Pallets</label>
+    <input id="pallets" type="number" value="1">
+
+    <label>Weight kg</label>
+    <input id="weight" type="number" value="0">
+
+    <label>Driver Name</label>
+    <input id="driver" placeholder="Driver name">
+
+    <button onclick="createNote()">Create Delivery Note</button>
+    <button onclick="exportExcel()">Export to Excel</button>
+    <button onclick="window.print()">Print / Save PDF</button>
+    <button class="secondary" onclick="clearForm()">Clear</button>
+  </div>
+
+  <div class="preview-wrap">
+    <div class="paper" id="note">
+      <div class="address" id="outAddress"></div>
+      <div class="team" id="outTeam"></div>
+      <div class="right">
+        <div><b id="outDate"></b></div>
+        <div id="outDepot"></div>
+        <div id="outType"></div>
+      </div>
+
+      <table class="items">
+        <thead>
+          <tr>
+            <th style="width:360px" id="outItemHead">LIBRARY POS</th>
+            <th style="width:80px">QTY</th>
+            <th style="width:30px"></th>
+            <th>PALLETS / NOTES</th>
+          </tr>
+        </thead>
+        <tbody id="itemRows">
+          <tr><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+
+      <div class="warning">PRINTED POS ITEMS MUST BE KEPT UNDERCOVER.DO NOT LEAVE OUTSIDE.</div>
+      <div class="condition">RECEIVED IN GOOD CONDITION</div>
+
+      <div class="sign">
+        <div><div class="line"></div>Receiver Signature</div>
+        <div><div class="line" id="outDriver"></div>Driver Name / Signature</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function formatDate(value){
+  if(!value) return '';
+  const d = new Date(value + 'T00:00:00');
+  return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+function today(){
+  const d = new Date();
+  document.getElementById('date').value = d.toISOString().slice(0,10);
+}
+function createNote(){
+  const customer = document.getElementById('customer').value;
+  const address = document.getElementById('address').value;
+  const item = document.getElementById('item').value;
+  const qty = document.getElementById('qty').value;
+  const pallets = document.getElementById('pallets').value;
+  const weight = document.getElementById('weight').value;
+
+  document.getElementById('outAddress').textContent = customer + '\n' + address;
+  document.getElementById('outTeam').textContent = document.getElementById('team').value;
+  document.getElementById('outDate').textContent = formatDate(document.getElementById('date').value);
+  document.getElementById('outDepot').textContent = document.getElementById('depot').value;
+  document.getElementById('outType').textContent = document.getElementById('type').value;
+  document.getElementById('outItemHead').textContent = item;
+  document.getElementById('outDriver').textContent = document.getElementById('driver').value;
+
+  document.getElementById('itemRows').innerHTML = `
+    <tr><td>${item}</td><td>${qty}</td><td></td><td>${pallets} pallet(s) | ${weight} kg</td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>`;
+}
+function exportExcel(){
+  const data = [{
+    Date: formatDate(document.getElementById('date').value),
+    Customer: document.getElementById('customer').value,
+    Address: document.getElementById('address').value.replace(/\n/g, ', '),
+    Team: document.getElementById('team').value,
+    Depot: document.getElementById('depot').value,
+    Type: document.getElementById('type').value,
+    Item: document.getElementById('item').value,
+    Quantity: document.getElementById('qty').value,
+    Pallets: document.getElementById('pallets').value,
+    WeightKG: document.getElementById('weight').value,
+    Driver: document.getElementById('driver').value
+  }];
+  const ws = XLSX.utils.json_to_sheet(data);
+  ws['!cols'] = [
+    {wch:14},{wch:25},{wch:45},{wch:18},{wch:15},{wch:12},{wch:25},{wch:10},{wch:10},{wch:10},{wch:20}
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Delivery Note');
+  const fileDate = document.getElementById('date').value || 'delivery-note';
+  const customer = document.getElementById('customer').value.replace(/[^a-z0-9]/gi,'-');
+  XLSX.writeFile(wb, `Delivery-Note-${customer}-${fileDate}.xlsx`);
+}
+function clearForm(){
+  document.querySelectorAll('input,textarea').forEach(el => {
+    if(el.type !== 'date') el.value = '';
+  });
+  today();
+  createNote();
+}
+today();
+createNote();
+</script>
+</body>
+</html>
